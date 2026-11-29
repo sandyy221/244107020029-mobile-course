@@ -101,6 +101,7 @@ class _SearchNotesPageState extends ConsumerState<SearchNotesPage> {
               valueListenable: _searchController,
               builder: (context, value, _) {
                 return TextField(
+                  key: const Key('search-notes-field'),
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: 'Cari catatan...',
@@ -191,6 +192,7 @@ class _SearchNotesPageState extends ConsumerState<SearchNotesPage> {
         },
       ),
       floatingActionButton: FloatingActionButton(
+        key: const Key('add-note-fab'),
         onPressed: () => _showAddNoteDialog(context),
         child: const Icon(Icons.add),
       ),
@@ -247,6 +249,7 @@ class NoteItemTile extends StatelessWidget {
       ),
       subtitle: note.body.isNotEmpty ? Text(note.body) : null,
       trailing: IconButton(
+        key: Key('delete-note-${note.id}'),
         icon: const Icon(Icons.delete, color: Colors.red),
         onPressed: onDelete,
       ),
@@ -285,6 +288,7 @@ class _AddNoteDialogState extends State<_AddNoteDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
+            key: const Key('note-title-field'),
             controller: _titleController,
             decoration: InputDecoration(
               labelText: 'Judul',
@@ -298,6 +302,7 @@ class _AddNoteDialogState extends State<_AddNoteDialog> {
           ),
           const SizedBox(height: 8),
           TextField(
+            key: const Key('note-body-field'),
             controller: _bodyController,
             decoration: const InputDecoration(labelText: 'Isi Catatan'),
             maxLines: 3,
@@ -306,10 +311,12 @@ class _AddNoteDialogState extends State<_AddNoteDialog> {
       ),
       actions: [
         TextButton(
+          key: const Key('cancel-note-button'),
           onPressed: _isSaving ? null : () => Navigator.pop(context),
           child: const Text('Batal'),
         ),
         ElevatedButton(
+          key: const Key('save-note-button'),
           onPressed: _isSaving
               ? null
               : () async {

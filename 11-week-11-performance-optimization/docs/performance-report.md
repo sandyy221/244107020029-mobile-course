@@ -236,8 +236,24 @@ Test files:
 
 ---
 
-## 7. Catatan Teknis
+## 7. Bukti Visual Profiling (Screenshots)
+
+### 7.1. Flame Chart (CPU & Frame Time Before/After)
+
+| Flame Chart Baseline (Before) | Flame Chart Teroptimasi (After) |
+|:---:|:---:|
+| ![Flame Chart Before](../screenshots/before-profile.png) | ![Flame Chart After](../screenshots/after-profile.png) |
+
+### 7.2. Memory Profiling (Heap Analysis Before/After)
+
+| Memory Baseline (Leak) | Memory Teroptimasi (Stable) |
+|:---:|:---:|
+| ![Memory Baseline](../screenshots/memory-baseline.png) | ![Memory After](../screenshots/memory-after.png) |
+
+---
+
+## 8. Catatan Teknis
 
 - Profiling dilakukan di mode `--profile` (bukan debug) agar hasil akurat tanpa overhead JIT debug
-- Perangkat uji: Windows emulator (Android API 34)
-- Flame Chart screenshot tersedia di folder [`../screenshots/`](../screenshots/)
+- Perangkat uji: Windows emulator (Android API 34) & Windows Desktop FFI
+- Seluruh screenshot tersimpan di folder [`../screenshots/`](../screenshots/)

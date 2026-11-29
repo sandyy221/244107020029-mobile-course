@@ -149,6 +149,24 @@ Juga: `Debouncer` di-dispose untuk membatalkan timer aktif saat widget dilepas.
 
 ---
 
+## Bukti Profiling DevTools (Screenshots)
+
+### 1. Flame Chart (CPU & Frame Profiling)
+
+| Baseline (Sebelum Optimasi) | Sesudah Optimasi |
+|:---:|:---:|
+| ![Flame Chart Before](screenshots/before-profile.png) | ![Flame Chart After](screenshots/after-profile.png) |
+| *Frame merah (>32ms) akibat rebuild seluruh Scaffold saat typing* | *Frame stabil di ~10.8ms (60 FPS hijau mulus), 0 severe jank* |
+
+### 2. Memory Profiling (Heap & Leak Diagnostics)
+
+| Memory Baseline (Memory Leak) | Memory Sesudah Fix dispose() |
+|:---:|:---:|
+| ![Memory Baseline](screenshots/memory-baseline.png) | ![Memory After](screenshots/memory-after.png) |
+| *Heap naik terus (38MB → 54MB) akibat controller tidak di-dispose* | *Heap stabil di ~41MB, controller dibersihkan oleh GC* |
+
+---
+
 ## Hasil Build Bersih
 
 ### `flutter analyze`

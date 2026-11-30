@@ -3,16 +3,26 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 Future<Database> openNotesDb() async {
-  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWebNoWebWorker;
+  } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
 
-  final dir = await getDatabasesPath();
+  final String dbPath;
+  if (kIsWeb) {
+    dbPath = 'offline_notes.db';
+  } else {
+    final dir = await getDatabasesPath();
+    dbPath = p.join(dir, 'offline_notes.db');
+  }
+
   return openDatabase(
-    p.join(dir, 'offline_notes.db'),
+    dbPath,
     version: 1,
     onCreate: (db, version) async {
       await db.execute('''

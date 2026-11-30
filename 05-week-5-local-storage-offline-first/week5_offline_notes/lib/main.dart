@@ -2,17 +2,21 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'pages/search_notes_page.dart';
 import 'pages/settings_page.dart';
 
 void main() {
-  // Inisialisasi sqflite_common_ffi untuk platform Desktop (Windows/Linux/macOS)
-  // agar SQLite dapat berjalan di luar Android/iOS.
-  if (!kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.windows ||
-          defaultTargetPlatform == TargetPlatform.linux ||
-          defaultTargetPlatform == TargetPlatform.macOS)) {
+  // Inisialisasi sqflite factory berdasarkan platform:
+  // 1. Web: sqflite_common_ffi_web (sqlite3.wasm)
+  // 2. Desktop (Windows/Linux/macOS): sqflite_common_ffi
+  // 3. Mobile (Android/iOS): sqflite native
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWebNoWebWorker;
+  } else if (defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.linux ||
+      defaultTargetPlatform == TargetPlatform.macOS) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }

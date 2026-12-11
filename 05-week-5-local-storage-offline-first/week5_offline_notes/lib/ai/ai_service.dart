@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/log_sanitizer.dart';
+
 /// Model data pesan obrolan antara pengguna dan Asisten AI.
 class ChatMessage {
   const ChatMessage({
@@ -37,7 +39,14 @@ class ChatMessage {
 class AiService {
   AiService({http.Client? client, FlutterSecureStorage? storage})
     : _client = client ?? http.Client(),
-      _storage = storage ?? const FlutterSecureStorage();
+      _storage =
+          storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(
+              resetOnError: true,
+              migrateWithBackup: false,
+            ),
+          );
 
   final http.Client _client;
   final FlutterSecureStorage _storage;
@@ -73,16 +82,22 @@ class AiService {
   }
 
   /// Sanitasi input untuk melindungi privasi pengguna sebelum dikirim ke cloud AI.
+  /// Menyamarkan nomor telepon, email, JWT, Bearer token, API key, dan URL privat.
   String sanitizePrompt(String input) {
-    // Menyamarkan pola nomor telepon/NIK sederhana
-    final sanitized = input.replaceAll(
+    // 1. Samarkan pola nomor telepon lokal terlebih dahulu agar kompatibel
+    //    dengan penanda eksplisit [NOMOR_DISAMARKAN].
+    var sanitized = input.replaceAll(
       RegExp(r'\b08[0-9]{8,11}\b'),
       '[NOMOR_DISAMARKAN]',
     );
+    // 2. Terapkan sanitasi menyeluruh (email, JWT, token, API key, URL privat).
+    sanitized = LogSanitizer.sanitizeText(sanitized);
     return sanitized.trim();
   }
 
   /// Mengirim pertanyaan ke Google Gemini API secara langsung.
+  /// Hardening Week 15 (OWASP M1): API key dikirim melalui header HTTP
+  /// `x-goog-api-key`, BUKAN melalui URL query string `?key=...`.
   Future<String> ask(String question) async {
     final apiKey = await getApiKey();
     if (apiKey == null || apiKey.isEmpty) {
@@ -92,7 +107,7 @@ class AiService {
     }
 
     final cleanPrompt = sanitizePrompt(question);
-    final url = Uri.parse('$_defaultApiUrl?key=$apiKey');
+    final url = Uri.parse(_defaultApiUrl);
 
     final payload = {
       'contents': [
@@ -108,7 +123,7 @@ class AiService {
 
     final response = await _client.post(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', 'x-goog-api-key': apiKey},
       body: jsonEncode(payload),
     );
 
@@ -126,10 +141,12 @@ class AiService {
         }
       }
       return 'Maaf, AI tidak memberikan respons yang dapat dibaca.';
-    } else {
+    } else if (response.statusCode == 401 || response.statusCode == 403) {
       throw Exception(
-        'Gagal memanggil AI API: HTTP ${response.statusCode} - ${response.reasonPhrase}',
+        'Akses AI ditolak (HTTP ${response.statusCode}). Periksa ulang API key Anda.',
       );
+    } else {
+      throw Exception('Gagal memanggil AI API: HTTP ${response.statusCode}.');
     }
   }
 
@@ -158,11 +175,13 @@ class AiService {
         isOfflineFallback: false,
       );
     } catch (e) {
-      // Fallback ketika terjadi kesalahan jaringan / kuota habis
+      // Fallback ketika terjadi kesalahan jaringan / kuota habis.
+      // Hardening Week 15: samarkan detail error agar kredensial/URL privat tidak bocor ke UI.
       final localAnswer = _generateLocalFallback(question);
+      final safeError = LogSanitizer.sanitizeText(e.toString());
       return ChatMessage(
         text:
-            '$localAnswer\n\n*(Layanan AI cloud sedang tidak dapat dijangkau: $e. Jawaban ini dihasilkan oleh Fallback Engine lokal).*',
+            '$localAnswer\n\n*(Layanan AI cloud sedang tidak dapat dijangkau: $safeError. Jawaban ini dihasilkan oleh Fallback Engine lokal).*',
         isUser: false,
         timestamp: DateTime.now(),
         isOfflineFallback: true,

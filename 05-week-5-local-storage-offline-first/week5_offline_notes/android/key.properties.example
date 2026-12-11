@@ -1,0 +1,9 @@
+# Contoh template signing key untuk Android release build (Week 14).
+# Salin file ini menjadi `android/key.properties` di mesin lokal / CI release,
+# lalu isi dengan kredensial keystore asli Anda.
+# PERINGATAN: Jangan pernah commit file `key.properties` atau file `.jks` ke Git!
+
+storePassword=<ISI_PASSWORD_KEYSTORE>
+keyPassword=<ISI_PASSWORD_KEY>
+keyAlias=<ISI_ALIAS_KEY>
+storeFile=<PATH_KE_UPLOAD_KEYSTORE.jks>

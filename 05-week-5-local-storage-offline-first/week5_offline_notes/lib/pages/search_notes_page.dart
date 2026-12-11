@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/debouncer.dart';
+import '../core/monitoring_service.dart';
 import '../data/local/note.dart';
 import '../data/providers.dart';
 import '../presentation/notes_search_notifier.dart';
 import 'ai_chat_page.dart';
+import 'beta_telemetry_page.dart';
 
 /// Halaman catatan offline dengan fitur pencarian dan optimasi performa (Week 11).
 ///
@@ -50,6 +52,16 @@ class _SearchNotesPageState extends ConsumerState<SearchNotesPage> {
           await repo.addNote(title: title, body: body);
           ref.invalidate(dirtyCountProvider);
           await ref.read(notesSearchProvider.notifier).reload();
+          // Catat event Analytics non-sensitif (tanpa judul/isi catatan)
+          await ref
+              .read(monitoringServiceProvider)
+              .logEvent(
+                name: 'note_created',
+                parameters: {
+                  'screen_name': 'home',
+                  'has_body': body.trim().isNotEmpty,
+                },
+              );
         },
       ),
     );
@@ -72,6 +84,18 @@ class _SearchNotesPageState extends ConsumerState<SearchNotesPage> {
               );
             },
           ),
+          // Tombol Diagnostik & Beta Telemetry (Week 14)
+          IconButton(
+            key: const Key('open-beta-telemetry-button'),
+            icon: const Icon(Icons.monitor_heart_outlined),
+            tooltip: 'Diagnostik & Beta Feedback',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const BetaTelemetryPage()),
+              );
+            },
+          ),
           // Granular Consumer untuk badge dirty/synced agar tidak me-rebuild seluruh AppBar/Body
           const _DirtyCountBadge(),
           // Tombol Sync
@@ -82,6 +106,12 @@ class _SearchNotesPageState extends ConsumerState<SearchNotesPage> {
               final syncFn = ref.read(syncControllerProvider);
               final count = await syncFn();
               await ref.read(notesSearchProvider.notifier).reload();
+              await ref
+                  .read(monitoringServiceProvider)
+                  .logEvent(
+                    name: 'notes_synced',
+                    parameters: {'screen_name': 'home', 'synced_count': count},
+                  );
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(

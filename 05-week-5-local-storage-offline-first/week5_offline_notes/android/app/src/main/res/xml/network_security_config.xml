@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Konfigurasi keamanan jaringan Android (Week 15: OWASP M5 & M8).
+  - Menolak seluruh lalu lintas HTTP tanpa enkripsi (cleartextTrafficPermitted="false").
+  - Hanya memercayai sertifikat Certificate Authority (CA) bawaan sistem OS,
+    sehingga sertifikat CA yang dipasang pengguna/MITM ditolak secara default.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

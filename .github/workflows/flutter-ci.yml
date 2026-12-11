@@ -52,11 +52,11 @@ jobs:
       - name: Run Test Suite
         run: flutter test --coverage
 
-      - name: Build Release APK
-        run: flutter build apk --release
+      - name: Build Release APK (Obfuscated)
+        run: flutter build apk --release --obfuscate --split-debug-info=build/symbols
 
-      - name: Build Release App Bundle (AAB)
-        run: flutter build appbundle --release
+      - name: Build Release App Bundle (AAB Obfuscated)
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
 
       - name: Upload Android Build Artifacts
         uses: actions/upload-artifact@v4

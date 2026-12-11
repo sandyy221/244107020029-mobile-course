@@ -56,7 +56,9 @@ void main() {
 
     test('memproses respons sukses dari mock Gemini API (HTTP 200)', () async {
       final mockClient = MockClient((request) async {
-        expect(request.url.queryParameters['key'], 'dummy_key_123');
+        // Hardening Week 15 (OWASP M1): API key dikirim lewat header, bukan URL query string
+        expect(request.url.queryParameters.containsKey('key'), isFalse);
+        expect(request.headers['x-goog-api-key'], 'dummy_key_123');
         final responseBody = {
           'candidates': [
             {

@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
+import 'core/monitoring_service.dart';
 import 'pages/search_notes_page.dart';
 import 'pages/settings_page.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
   // Inisialisasi sqflite factory berdasarkan platform:
   // 1. Web: sqflite_common_ffi_web (sqlite3.wasm)
   // 2. Desktop (Windows/Linux/macOS): sqflite_common_ffi
@@ -21,9 +24,18 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   }
 
+  // Inisialisasi Firebase Crashlytics & Analytics (Week 14) dengan graceful fallback.
+  final monitoringService = FirebaseMonitoringService();
+  await monitoringService.initialize();
+
   runApp(
     // Wajib ada ProviderScope agar Riverpod bisa berjalan
-    const ProviderScope(child: MyApp()),
+    ProviderScope(
+      overrides: [
+        monitoringServiceProvider.overrideWithValue(monitoringService),
+      ],
+      child: const MyApp(),
+    ),
   );
 }
 
